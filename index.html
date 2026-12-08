@@ -119,5 +119,48 @@ footer a{color:var(--acc)}
  </footer>
 </div>
 <!-- zaha-legal:consent-banner --><script src="/cookie-consent.js" defer></script>
+<!-- PROMO-PANEL:START -->
+<style>
+.pm-rail{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:60;
+  width:186px;background:#fff;border:1px solid rgba(15,23,42,.14);border-radius:14px;
+  box-shadow:0 10px 30px rgba(15,23,42,.16);padding:12px 12px 10px;text-align:center;
+  font-family:inherit;line-height:1.35;color:#0b1220}
+.pm-rail .pm-x{position:absolute;top:4px;right:7px;border:0;background:none;cursor:pointer;
+  font-size:15px;line-height:1;color:#94a3b8;padding:2px 4px}
+.pm-rail .pm-x:hover{color:#0b1220}
+.pm-rail .pm-qr{width:132px;height:132px;display:block;margin:0 auto 8px;background:#fff;border-radius:8px}
+.pm-rail .pm-h{display:block;font-weight:700;font-size:13px;margin:0 0 3px}
+.pm-rail .pm-b{display:block;font-size:11.5px;color:#475569;margin:0 0 8px}
+.pm-rail .pm-a{display:block;background:#0088cc;color:#fff;text-decoration:none;font-weight:600;
+  font-size:12.5px;padding:8px 10px;border-radius:9px}
+.pm-rail .pm-a:hover{background:#0077b5}
+.pm-rail .pm-x2{display:block;font-size:10.5px;color:#94a3b8;margin-top:6px}
+.pm-rail form{display:flex;flex-direction:column;gap:6px}
+.pm-rail input[type=email]{width:100%;box-sizing:border-box;padding:7px 9px;font:inherit;font-size:12.5px;
+  border:1px solid rgba(15,23,42,.2);border-radius:8px}
+.pm-rail button.pm-b2{width:100%;padding:8px 10px;border:0;border-radius:8px;background:#0f766e;
+  color:#fff;font:inherit;font-weight:600;font-size:12.5px;cursor:pointer}
+.pm-rail button.pm-b2[disabled]{opacity:.65;cursor:default}
+.pm-rail .pm-consent{display:flex;gap:5px;align-items:flex-start;text-align:left;font-size:10px;
+  color:#475569;line-height:1.3}
+.pm-rail .pm-msg{font-size:10.5px;min-height:12px;color:#0f766e}
+.pm-rail .pm-msg.err{color:#b91c1c}
+.pm-rail .pm-tg{display:block;margin-top:9px;padding-top:8px;border-top:1px solid rgba(15,23,42,.1);
+  font-size:11px;color:#0088cc;text-decoration:none;font-weight:600}
+.pm-rail .pm-hp{position:absolute;left:-9999px}
+@media (max-width:1279px){.pm-rail{display:none}}
+@media print{.pm-rail{display:none}}
+</style>
+<aside class="pm-rail" id="pm-rail" aria-label="Join us on Telegram">
+  <button class="pm-x" type="button" aria-label="Hide this panel"
+          onclick="this.parentNode.remove();try{sessionStorage.setItem('pm-hide','1')}catch(e){}">&times;</button>
+  <img class="pm-qr" src="assets/telegram-qr.svg" alt="QR code to join Daily Discounts USA on Telegram" width="132" height="132">
+  <span class="pm-h">Daily Discounts USA</span>
+  <span class="pm-b">Live US deals, posted as they drop</span>
+  <a class="pm-a" href="https://t.me/dailydiscountsUSA" rel="noopener" target="_blank">Scan or tap to join</a>
+  <span class="pm-x2">@dailydiscountsUSA</span>
+</aside>
+<script>try{if(sessionStorage.getItem('pm-hide')==='1'){var r=document.getElementById('pm-rail');if(r)r.remove();}}catch(e){}</script>
+<!-- PROMO-PANEL:END -->
 </body>
 </html>
