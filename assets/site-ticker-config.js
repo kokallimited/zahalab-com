@@ -23,7 +23,8 @@ window.ZAHA_TICKER_CONFIG = {
     "tmkkids.co.uk": "tmkkids-ck",
     "top50uk.com": "top50uk-ck",
     "traveliase.co.uk": "traveliase-ck",
-    "zahalabs.co.uk": "zahalabs-ck"
+    "zahalabs.co.uk": "zahalabs-ck",
+    "propgb.co.uk": "propgb-ck"
   },
   "messages": [
     {
@@ -31,7 +32,8 @@ window.ZAHA_TICKER_CONFIG = {
       "text": "PropGB News — free UK property deal breakdowns and market notes. Join the free newsletter →",
       "url": "https://propgb.co.uk/#lead",
       "exclude": [
-        "propgb.co.uk"
+        "propgb.co.uk",
+        "propgb.com"
       ]
     },
     {
