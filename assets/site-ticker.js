@@ -1,9 +1,10 @@
 /* ZAHA Lab shared site ticker — slim bottom banner for UK sites only.
    One shared script + one shared config (site-ticker-config.js) live on zahalab.com.
-   Behaviour: waits for the existing cookie consent choice, reuses its localStorage flag,
-   sits in the same bottom slot, alternates messages, pauses on hover/tap, honours
-   prefers-reduced-motion, remembers dismissal, and reserves space so it never covers
-   footer links or the affiliate disclosure. No external requests. */
+   Timing rule: the ticker is rendered immediately in the same fixed bottom slot as the
+   cookie consent bar, with a lower z-index, so the cookie bar sits on top of it. When
+   the bar is dismissed (Accept or Decline) the ticker is revealed from behind it. If no
+   cookie bar is shown (consent already stored), the ticker shows immediately.
+   No external requests. */
 (function () {
   var CFG = window.ZAHA_TICKER_CONFIG;
   if (!CFG || !CFG.sites || !CFG.messages) return;
@@ -43,16 +44,12 @@
   function hasConsent() {
     try { return !!localStorage.getItem(consentKey); } catch (e) { return false; }
   }
-  function barPresent() {
-    var el = document.querySelector('.lgc-wrap');
-    return !!(el && document.body && document.body.contains(el));
-  }
 
   var reduced = false;
   try { reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var rotateMs = CFG.rotateMs || 5000;
-  var idx = 0, shown = false, paused = false, hoverPaused = false, tapPaused = false;
-  var rotateTimer = null, consentTimer = null, barWait = null;
+  var idx = 0, paused = false, hoverPaused = false, tapPaused = false;
+  var rotateTimer = null, watchTimer = null;
   var bar, inner, link, closeBtn;
 
   var css = [
@@ -61,6 +58,7 @@
     'box-sizing:border-box;display:flex;align-items:center;overflow:hidden;',
     'font:14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;',
     'box-shadow:0 -2px 12px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}',
+    '.zt-bar.zt-await{visibility:hidden}',
     '.zt-view{flex:1 1 auto;min-width:0;height:36px;overflow:hidden;position:relative;display:flex;align-items:center}',
     '.zt-inner{display:inline-block;white-space:nowrap;padding-left:100%;will-change:transform;',
     'animation:zt-scroll var(--zt-dur,16s) linear infinite;color:#fff;font-weight:600;letter-spacing:.01em}',
@@ -70,7 +68,6 @@
     '.zt-close{flex:0 0 34px;width:34px;height:36px;border:0;margin:0;padding:0;background:transparent;',
     'color:#fff;font-size:22px;line-height:1;cursor:pointer;opacity:.9;touch-action:manipulation}',
     '.zt-close:hover,.zt-close:focus-visible{opacity:1;color:#fde68a;outline:2px solid #fde68a;outline-offset:-3px}',
-    '.zt-close[aria-label]{letter-spacing:0}',
     '@keyframes zt-scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}',
     '@media (prefers-reduced-motion:reduce){.zt-inner{animation:none!important;padding-left:12px;',
     'white-space:normal;display:block;line-height:1.2;max-height:36px;overflow:hidden;padding-right:8px}',
@@ -110,7 +107,6 @@
       bar.addEventListener('focusout', function () { hoverPaused = false; applyPause(); });
       closeBtn.addEventListener('click', dismiss);
     }
-    // Build the link and text safely (textContent)
     inner.textContent = '';
     link = document.createElement('a');
     link.href = href;
@@ -131,69 +127,52 @@
     var h = bar.offsetHeight || 36;
     document.documentElement.style.setProperty('--zt-h', h + 'px');
   }
-  function show() {
-    if (shown || !document.body) return;
-    shown = true;
-    setMessage(0, false);
-    document.documentElement.classList.add('zt-visible');
-    reserveSpace();
-    window.addEventListener('resize', reserveSpace);
-    if (reduced) {
-      // static text, alternating without motion
-      rotateTimer = setInterval(function () {
-        if (paused) return;
-        setMessage(idx + 1, false);
-        reserveSpace();
-      }, rotateMs);
-    } else {
-      rotateTimer = setInterval(function () {
-        if (paused) return;
-        setMessage(idx + 1, true);
-        reserveSpace();
-      }, rotateMs);
-    }
-    if (rotateTimer && rotateTimer.unref) rotateTimer.unref();
-  }
-  function showWhenReady(delay) {
-    setTimeout(function () {
-      if (barPresent()) {
-        if (barWait) clearInterval(barWait);
-        var tries = 0;
-        barWait = setInterval(function () {
-          tries++;
-          if (!barPresent() || tries > 80) {
-            clearInterval(barWait); barWait = null;
-            if (!barPresent()) show();
-          }
-        }, 100);
-      } else {
-        show();
-      }
-    }, delay || 0);
+  function startRotation() {
+    if (rotateTimer) return;
+    rotateTimer = setInterval(function () {
+      if (paused) return;
+      setMessage(idx + 1, !reduced);
+      reserveSpace();
+    }, rotateMs);
   }
   function dismiss() {
     try { localStorage.setItem(DISMISS_KEY, '1'); } catch (e) {}
     if (rotateTimer) clearInterval(rotateTimer);
-    if (barWait) clearInterval(barWait);
-    if (consentTimer) clearInterval(consentTimer);
+    if (watchTimer) clearInterval(watchTimer);
     if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
     document.documentElement.classList.remove('zt-visible');
     document.documentElement.style.removeProperty('--zt-h');
   }
 
   function init() {
+    if (!document.body) return;
+    setMessage(0, false);
+    document.documentElement.classList.add('zt-visible');
+    reserveSpace();
+    window.addEventListener('resize', reserveSpace);
     if (hasConsent()) {
-      // Returning visitor: consent flag exists, so cookie bar will not render; show at once.
-      showWhenReady(0);
+      // No cookie bar will render; ticker is revealed immediately.
+      startRotation();
       return;
     }
-    // First visit: wait for the cookie bar's own consent:change event (or its saved flag).
-    document.addEventListener('consent:change', function () {
-      showWhenReady(380);
-    });
-    consentTimer = setInterval(function () {
-      if (hasConsent() && !shown) showWhenReady(380);
-    }, 600);
+    // First visit: cookie bar is coming. Keep the ticker rendered underneath it.
+    // Hide for the first few frames while the cookie bar slides in, then the bar
+    // covers it (lower z-index) and removal simply reveals the ticker.
+    bar.classList.add('zt-await');
+    var tries = 0;
+    watchTimer = setInterval(function () {
+      var cb = document.querySelector('.lgc-wrap');
+      if (!cb || cb.classList.contains('lgc-in')) {
+        clearInterval(watchTimer); watchTimer = null;
+        bar.classList.remove('zt-await');
+        startRotation();
+      } else if (++tries > 40) {
+        // No bar arrived: show rather than stay invisible.
+        clearInterval(watchTimer); watchTimer = null;
+        bar.classList.remove('zt-await');
+        startRotation();
+      }
+    }, 40);
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
