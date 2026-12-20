@@ -61,14 +61,14 @@
     '.zt-bar.zt-await{visibility:hidden}',
     '.zt-view{flex:1 1 auto;min-width:0;height:40px;overflow:hidden;position:relative;display:flex;align-items:center}',
     '.zt-inner{display:inline-block;white-space:nowrap;will-change:transform;',
-    'animation:zt-scroll var(--zt-dur,16s) linear infinite;color:#fff;font-weight:700;letter-spacing:.01em;font-size:15px}',
+    'animation:zt-scroll var(--zt-dur,16s) linear infinite;color:#fff;font-weight:700;letter-spacing:.01em;font-size:15px;position:relative}',
     '.zt-inner a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.45)}',
     '.zt-inner a:hover,.zt-inner a:focus-visible{border-bottom-color:#fbbf24;color:#fde68a}',
     '.zt-bar.zt-paused .zt-inner{animation-play-state:paused}',
     '.zt-close{flex:0 0 34px;width:34px;height:40px;border:0;margin:0;padding:0;background:transparent;',
     'color:#fff;font-size:22px;line-height:1;cursor:pointer;opacity:.9;touch-action:manipulation}',
     '.zt-close:hover,.zt-close:focus-visible{opacity:1;color:#fde68a;outline:2px solid #fde68a;outline-offset:-3px}',
-    '@keyframes zt-scroll{from{transform:translateX(var(--zt-start,100%))}to{transform:translateX(-100%)}}',
+    '@keyframes zt-scroll{0%{transform:translateX(var(--zt-start,0px))}50%{transform:translateX(var(--zt-end,0px))}100%{transform:translateX(var(--zt-start,0px))}}',
     '@media (prefers-reduced-motion:reduce){.zt-inner{animation:none!important;padding-left:12px;',
     'white-space:normal;display:block;line-height:1.2;max-height:36px;overflow:hidden;padding-right:8px}',
     '.zt-bar{height:auto;min-height:36px}}',
@@ -129,7 +129,11 @@
     if (reduced || !tw) {
       inner.style.transform = 'translateX(0)';
     } else {
-      inner.style.setProperty('--zt-start', Math.round((vw - tw) / 2) + 'px');
+      // Centre the text in the viewport, then drift gently left/right by a small amount
+      // instead of scrolling the whole width (keeps the message always readable and centred).
+      var centre = Math.round((vw - tw) / 2);
+      inner.style.setProperty('--zt-start', centre + 'px');
+      inner.style.setProperty('--zt-end', Math.round(centre - Math.max(12, Math.min(40, tw * 0.04))) + 'px');
       inner.style.transform = 'translateX(var(--zt-start))';
     }
   }
