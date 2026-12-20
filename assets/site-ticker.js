@@ -59,7 +59,7 @@
     'font:15px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;',
     'box-shadow:0 -2px 12px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}',
     '.zt-bar.zt-await{visibility:hidden}',
-    '.zt-view{flex:1 1 auto;min-width:0;height:40px;overflow:hidden;position:relative;display:flex;align-items:center}',
+    '.zt-view{flex:1 1 auto;min-width:0;height:40px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;padding:0 8px;box-sizing:border-box}',
     '.zt-inner{display:inline-block;white-space:nowrap;will-change:transform;',
     'animation:zt-scroll var(--zt-dur,16s) linear infinite;color:#fff;font-weight:700;letter-spacing:.01em;font-size:15px;position:relative}',
     '.zt-inner a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.45)}',
@@ -126,14 +126,15 @@
     var view = bar ? bar.querySelector('.zt-view') : null;
     var tw = inner.offsetWidth || 0;
     var vw = view ? view.clientWidth : window.innerWidth;
-    if (reduced || !tw) {
+    if (reduced || !tw || tw >= vw - 12) {
+      // Fits on one line: centre it statically (no drift needed).
+      inner.style.animation = 'none';
       inner.style.transform = 'translateX(0)';
     } else {
-      // Centre the text in the viewport, then drift gently left/right by a small amount
-      // instead of scrolling the whole width (keeps the message always readable and centred).
+      // Too wide for the viewport: centred gentle drift from centre to slightly left.
       var centre = Math.round((vw - tw) / 2);
       inner.style.setProperty('--zt-start', centre + 'px');
-      inner.style.setProperty('--zt-end', Math.round(centre - Math.max(12, Math.min(40, tw * 0.04))) + 'px');
+      inner.style.setProperty('--zt-end', Math.round(centre - Math.min(40, Math.max(12, tw * 0.04))) + 'px');
       inner.style.transform = 'translateX(var(--zt-start))';
     }
   }
