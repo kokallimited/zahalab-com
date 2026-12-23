@@ -12,7 +12,7 @@
           document.querySelector('[class*="' + existing[i] + '"]')) { return; }
     }
     var saved = localStorage.getItem(KEY);
-    if (saved) { window.__consent = JSON.parse(saved); return; }
+    if (saved) { window.__consent = JSON.parse(saved); applyGated(window.__consent); return; }
   } catch (e) { /* storage unavailable: still show the banner, no persistence */ }
 
   var css = [
@@ -63,10 +63,37 @@
                     ts: new Date().toISOString(), v: 1 };
     try { localStorage.setItem(KEY, JSON.stringify(payload)); } catch (e) {}
     window.__consent = payload;
+    applyGated(payload);
     el.classList.remove('lgc-in');
     setTimeout(function () { el.remove(); }, 300);
     document.dispatchEvent(new CustomEvent('consent:change', { detail: payload }));
   }
+
+  /* Consent-gated scripts: anything marked <script type="text/plain" data-consent="analytics"> */
+  function applyGated(payload) {
+    var allowed = { necessary: true, analytics: !!(payload && (payload.analytics || payload.choice === 'all')),
+                    marketing: !!(payload && (payload.marketing || payload.choice === 'all')) };
+    var nodes = document.querySelectorAll('script[data-consent]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      var cat = n.getAttribute('data-consent') || 'analytics';
+      if (!allowed[cat] || n.getAttribute('data-injected') === '1') { continue; }
+      var s = document.createElement('script');
+      for (var a = 0; a < n.attributes.length; a++) {
+        var at = n.attributes[a];
+        if (at.name === 'type' || at.name === 'data-consent' || at.name === 'data-injected') { continue; }
+        s.setAttribute(at.name, at.value);
+      }
+      if (!n.src) { s.textContent = n.textContent; }
+      s.setAttribute('data-injected', '1');
+      n.parentNode.insertBefore(s, n.nextSibling);
+    }
+  }
+
+  try {
+    var prior = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (prior) { applyGated(prior); }
+  } catch (e2) { /* ignore */ }
 
   el.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-c]');
